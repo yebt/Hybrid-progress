@@ -1,0 +1,22 @@
+# Uso
+
+## Intervalos
+
+1. En **Intervalos** elige una rutina, el plan de carrera de 8 semanas o el cardio zona 2.
+2. Deja activo el GPS para correr al aire libre. En cinta, bici o elíptica, desactívalo y anota la distancia al final.
+3. **Empezar** lanza el conteo 3, 2, 1. Cada cambio de tramo tiene su alarma: tres tonos rápidos y uno alto para *rápido*, tonos medios para *suave* y tonos descendentes para *caminata*.
+4. Para terminar antes de tiempo, pausa primero. El tramo cortado se guarda como incompleto.
+
+El resumen muestra tiempo, distancia y ritmo de cada tramo. Lo recorrido en pausa no cuenta.
+
+Después de la carrera del sábado, la app pregunta si pasas de semana o la repites.
+
+## Fuerza
+
+Marca cada serie al terminarla: arranca el descanso (2:30 en ejercicios principales, 1:15 en accesorios) y suena al acabar. La sesión a medias se conserva si cierras la app.
+
+El peso sugerido sube solo si la última vez completaste todas las series al máximo de repeticiones. En otro caso se mantiene.
+
+## Progreso
+
+Gráficas de minutos trotados, distancia, peso máximo por ejercicio y peso corporal, más el historial completo.
