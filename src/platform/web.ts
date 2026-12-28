@@ -37,9 +37,9 @@ export class WorkoutWeb extends WebPlugin implements WorkoutPlugin {
     this.timers = cues.map((c) => window.setTimeout(() => this.play(c), c.inMs))
   }
 
-  async stop() {
-    this.timers.forEach(clearTimeout)
-    this.timers = []
+  async stop({ delayMs }: { delayMs: number }) {
+    // Con espera, el aviso final todavía puede estar por sonar.
+    if (!delayMs) await this.setCues({ cues: [] })
     if (this.watch !== undefined) navigator.geolocation.clearWatch(this.watch)
     this.watch = undefined
   }
