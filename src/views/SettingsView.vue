@@ -19,6 +19,8 @@ const TOGGLES = [
   ['vibrate', 'Vibración', 'Útil con el teléfono en el brazo o el bolsillo.'],
 ] as const
 
+const LEVELS = [['low', 'Bajo'], ['medium', 'Medio'], ['high', 'Alto']] as const
+
 const update = ref<string | null>(null)
 const updateStatus = ref('')
 async function check() {
@@ -67,6 +69,12 @@ async function test() {
         <input type="checkbox" :checked="settings[k]" @change="saveSettings({ [k]: ($event.target as HTMLInputElement).checked })" />
         <span><strong>{{ label }}</strong><br /><span class="muted small">{{ help }}</span></span>
       </label>
+      <div v-if="settings.sound" class="stack level">
+        <span id="level" class="legend">Volumen de los tonos frente a la voz</span>
+        <div class="choices" role="group" aria-labelledby="level">
+          <button v-for="[k, label] in LEVELS" :key="k" :aria-pressed="settings.toneLevel === k" @click="saveSettings({ toneLevel: k })">{{ label }}</button>
+        </div>
+      </div>
       <button v-if="!state && !rest" class="btn outline" @click="test">Probar avisos</button>
       <p class="muted small">Suenan con el volumen multimedia y bajan tu música mientras hablan.</p>
     </section>
@@ -85,6 +93,7 @@ async function test() {
 </template>
 
 <style scoped>
+.level { gap: 6px; }
 .toggle { align-items: flex-start; min-height: 48px; padding-block: 6px; }
 .toggle input { width: 24px; height: 24px; flex: none; margin-top: 2px; }
 </style>

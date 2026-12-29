@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { buildCues } from '../src/core/cues'
+import { applySettings, buildCues, TONES } from '../src/core/cues'
 import { cleanTrack, decode, distanceBySegment, encode } from '../src/core/geo'
 import { advance, buildSegments, createTimer, currentSeg, finish, pause, resume, segElapsed, skip, toSession, totalSec } from '../src/core/intervals'
 import { DEFAULT_SETTINGS, runPlan } from '../src/core/plan'
@@ -174,4 +174,10 @@ describe('pasos', () => {
     expect(stride(150, 160)).toBe(0.94)
     expect(stride(500, 30)).toBeNull()
   })
+})
+
+test('el volumen elegido llega a cada aviso', () => {
+  const cues = [{ at: 1, tones: TONES.tick }]
+  const at = (toneLevel: 'low' | 'high') => applySettings(cues, { ...DEFAULT_SETTINGS, toneLevel })[0]!.gain!
+  expect(at('low')).toBeLessThan(at('high'))
 })

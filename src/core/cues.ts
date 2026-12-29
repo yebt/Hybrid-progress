@@ -1,4 +1,4 @@
-import type { Phase, Segment, Settings, TimerState } from './types'
+import type { Phase, Segment, Settings, TimerState, ToneLevel } from './types'
 import { currentSeg, segRemaining } from './intervals'
 import { PHASE, spokenDuration } from './format'
 
@@ -8,6 +8,8 @@ export type Tones = [number, number][]
 export interface Cue {
   at: number
   tones: Tones
+  /** Amplitud de los tonos, de 0 a 1. */
+  gain?: number
   text?: string
   vibrate?: number[]
   /** Título y fin de la fase que empieza, para la notificación. */
@@ -73,9 +75,13 @@ export function restCues(until: number, next: string): Cue[] {
   ]
 }
 
-export function applySettings(cues: Cue[], s: Pick<Settings, 'sound' | 'voice' | 'vibrate'>): Cue[] {
+/** Medio queda cerca del nivel de la voz ya reforzada. */
+const GAIN: Record<ToneLevel, number> = { low: 0.2, medium: 0.35, high: 0.65 }
+
+export function applySettings(cues: Cue[], s: Pick<Settings, 'sound' | 'toneLevel' | 'voice' | 'vibrate'>): Cue[] {
   return cues.map((c) => ({
     ...c,
+    gain: GAIN[s.toneLevel],
     tones: s.sound ? c.tones : [],
     text: s.voice ? c.text : undefined,
     vibrate: s.vibrate ? c.vibrate : undefined,

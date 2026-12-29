@@ -92,6 +92,7 @@ public class WorkoutPlugin extends Plugin {
         return new Cue(
             now + (long) o.getDouble("inMs"),
             tones,
+            o.optDouble("gain", 0.35),
             vibrate,
             o.isNull("text") ? null : o.optString("text", null),
             o.isNull("title") ? null : o.optString("title", null),

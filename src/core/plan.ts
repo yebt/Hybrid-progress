@@ -106,6 +106,7 @@ export const DEFAULT_SETTINGS: Settings = {
   name: '',
   runWeek: 1,
   sound: true,
+  toneLevel: 'medium',
   voice: true,
   vibrate: true,
   plans: [

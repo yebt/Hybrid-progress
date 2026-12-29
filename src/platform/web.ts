@@ -87,7 +87,7 @@ export class WorkoutWeb extends WebPlugin implements WorkoutPlugin {
 
   private play(c: NativeCue) {
     if (c.vibrate) navigator.vibrate?.(c.vibrate)
-    const ms = this.beep(c.tones)
+    const ms = this.beep(c.tones, c.gain ?? 0.35) + 120
     if (c.text && 'speechSynthesis' in window) {
       const u = new SpeechSynthesisUtterance(c.text)
       u.lang = 'es-CO'
@@ -95,7 +95,7 @@ export class WorkoutWeb extends WebPlugin implements WorkoutPlugin {
     }
   }
 
-  private beep(tones: Tones): number {
+  private beep(tones: Tones, volume: number): number {
     const ctx = (this.audio ??= new AudioContext())
     let t = ctx.currentTime
     let total = 0
@@ -104,11 +104,13 @@ export class WorkoutWeb extends WebPlugin implements WorkoutPlugin {
       if (freq) {
         const osc = ctx.createOscillator()
         const gain = ctx.createGain()
+        // Los agudos se perciben más fuertes; se atenúan igual que en Android.
+        const level = volume * Math.min(1, Math.sqrt(600 / freq))
         osc.type = 'triangle'
         osc.frequency.value = freq
         gain.gain.setValueAtTime(0, t)
-        gain.gain.linearRampToValueAtTime(0.9, t + 0.008)
-        gain.gain.setValueAtTime(0.9, Math.max(t + 0.008, end - 0.03))
+        gain.gain.linearRampToValueAtTime(level, t + 0.008)
+        gain.gain.setValueAtTime(level, Math.max(t + 0.008, end - 0.03))
         gain.gain.linearRampToValueAtTime(0, end)
         osc.connect(gain).connect(ctx.destination)
         osc.start(t)

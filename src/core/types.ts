@@ -112,10 +112,14 @@ export interface Checkin {
   pain?: string
 }
 
+export type ToneLevel = 'low' | 'medium' | 'high'
+
 export interface Settings {
   name: string
   runWeek: number
   sound: boolean
+  /** Volumen de los tonos respecto a la voz. */
+  toneLevel: ToneLevel
   voice: boolean
   vibrate: boolean
   plans: IntervalPlan[]
