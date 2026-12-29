@@ -1,8 +1,10 @@
 # Generar e instalar el APK
 
-## Desde GitHub
+## Descargar la última versión
 
-Cada push ejecuta el workflow **APK**. En *Actions → última ejecución → Artifacts* descarga `hybrid-progress-apk`, descomprímelo y abre `app-debug.apk` en el teléfono. Android pedirá permitir la instalación desde esa fuente.
+<https://github.com/yebt/hybrid-progress/releases/latest/download/hybrid-progress.apk>
+
+El enlace siempre apunta a la versión más reciente. Ábrelo en el teléfono e instala el archivo; Android pedirá permiso para esa fuente. Dentro de la app, *Ajustes → Versión* muestra la instalada y avisa si hay una nueva.
 
 Las versiones nuevas se instalan encima sin perder datos, porque todas se firman con `android/app/debug.keystore`. Esa clave es pública y sirve solo para uso personal; para Google Play hay que crear una privada.
 
