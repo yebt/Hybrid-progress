@@ -2,6 +2,7 @@
 import { ChevronRight } from '@lucide/vue'
 import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 import LineChart from '../components/LineChart.vue'
 import Stepper from '../components/Stepper.vue'
 import { clock, dateDay, distance, num, weekStart } from '../core/format'
@@ -12,7 +13,7 @@ import { useStore } from '../data/store'
 
 const route = useRoute()
 const router = useRouter()
-const { sessions, checkins, saveCheckin, removeCheckin, loading } = useStore()
+const { sessions, checkins, saveCheckin, removeCheckin, removeSession, loading } = useStore()
 
 const TABS = [['carrera', 'Carrera'], ['fuerza', 'Fuerza'], ['cuerpo', 'Cuerpo'], ['historial', 'Historial']] as const
 const tab = computed(() => TABS.find(([k]) => k === route.query.ver)?.[0] ?? 'carrera')
@@ -64,6 +65,24 @@ function submit() {
 }
 const undo = ref<(typeof checkins.value)[number]>()
 function drop(c: (typeof checkins.value)[number]) { undo.value = c; removeCheckin(c.id) }
+const selecting = ref(false)
+const picked = ref<string[]>([])
+const dialog = ref<InstanceType<typeof ConfirmDialog>>()
+const deleted = ref('')
+const count = (n: number) => (n === 1 ? '1 entrenamiento' : `${n} entrenamientos`)
+const everything = computed(() => picked.value.length === sessions.value.length)
+function select(on: boolean) {
+  selecting.value = on
+  picked.value = []
+  deleted.value = ''
+}
+function removePicked() {
+  const n = picked.value.length
+  picked.value.forEach(removeSession)
+  select(false)
+  deleted.value = n === 1 ? 'Entrenamiento eliminado.' : `${count(n)} eliminados.`
+}
+
 const summary = (c: (typeof checkins.value)[number]) => [
   c.weight && `${num(c.weight)} kg`, c.waist && `cintura ${num(c.waist)} cm`, c.sleep && `${num(c.sleep)} h de sueño`,
   c.energy && `energía ${c.energy}/5`, c.fatigue && `fatiga ${c.fatigue}/5`, c.pain,
@@ -145,15 +164,29 @@ const summary = (c: (typeof checkins.value)[number]) => [
     </template>
 
     <template v-else>
-      <ul v-if="sessions.length" class="list">
-        <li v-for="s in sessions" :key="s.id">
-          <RouterLink class="list-link" :to="`/sesion/${s.id}`">
-            <span class="grow"><strong>{{ s.name }}</strong><span class="muted small">{{ dateDay(s.startedAt) }}</span></span>
-            <span class="num end">{{ s.distance ? distance(s.distance) : clock(s.activeSec) }}</span>
-            <ChevronRight :size="20" class="muted" aria-hidden="true" />
-          </RouterLink>
-        </li>
-      </ul>
+      <p v-if="deleted" role="status">{{ deleted }}</p>
+      <div v-if="sessions.length" class="stack">
+        <div class="row between">
+          <button v-if="selecting" class="btn text" @click="picked = everything ? [] : sessions.map((s) => s.id)">{{ everything ? 'Quitar selección' : 'Seleccionar todos' }}</button>
+          <button class="btn text" @click="select(!selecting)">{{ selecting ? 'Cancelar' : 'Seleccionar para eliminar' }}</button>
+        </div>
+        <ul class="list">
+          <li v-for="s in sessions" :key="s.id">
+            <label v-if="selecting" class="list-link">
+              <input v-model="picked" type="checkbox" :value="s.id" />
+              <span class="grow"><strong>{{ s.name }}</strong><span class="muted small">{{ dateDay(s.startedAt) }}</span></span>
+              <span class="num end">{{ s.distance ? distance(s.distance) : clock(s.activeSec) }}</span>
+            </label>
+            <RouterLink v-else class="list-link" :to="`/sesion/${s.id}`">
+              <span class="grow"><strong>{{ s.name }}</strong><span class="muted small">{{ dateDay(s.startedAt) }}</span></span>
+              <span class="num end">{{ s.distance ? distance(s.distance) : clock(s.activeSec) }}</span>
+              <ChevronRight :size="20" class="muted" aria-hidden="true" />
+            </RouterLink>
+          </li>
+        </ul>
+        <button v-if="selecting && picked.length" class="btn danger wide remove" @click="dialog?.open()">Eliminar {{ count(picked.length) }}</button>
+        <ConfirmDialog ref="dialog" :title="`¿Eliminar ${count(picked.length)}?`" text="Se borra del historial, de tus gráficas y de la nube. No se puede recuperar." :action="`Eliminar ${count(picked.length)}`" cancel="Conservar" @confirm="removePicked" />
+      </div>
       <div v-else class="stack">
         <h2>Tu historial empieza con la primera sesión</h2>
         <RouterLink class="btn primary" to="/">Ver la sesión de hoy</RouterLink>
@@ -163,6 +196,8 @@ const summary = (c: (typeof checkins.value)[number]) => [
 </template>
 
 <style scoped>
+.list-link input { width: 24px; height: 24px; flex: none; }
+.remove { position: sticky; bottom: calc(var(--bottom) + var(--tabs) + 12px); }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 12px; }
 .checkin { padding-block: 12px; }
 .checkin .btn { flex: none; }
