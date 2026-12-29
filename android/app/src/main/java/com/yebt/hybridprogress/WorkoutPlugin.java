@@ -3,7 +3,12 @@ package com.yebt.hybridprogress;
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
+import android.location.LocationManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.PowerManager;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.WindowManager;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -14,7 +19,9 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -23,10 +30,20 @@ import org.json.JSONObject;
     name = "Workout",
     permissions = {
         @Permission(alias = "location", strings = { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }),
+        @Permission(alias = "steps", strings = { "android.permission.ACTIVITY_RECOGNITION" }),
         @Permission(alias = "notifications", strings = { "android.permission.POST_NOTIFICATIONS" })
     }
 )
 public class WorkoutPlugin extends Plugin {
+
+    /** Los permisos que aún no existen en versiones antiguas de Android cuentan como concedidos. */
+    @Override
+    public Map<String, PermissionState> getPermissionStates() {
+        Map<String, PermissionState> states = new HashMap<>(super.getPermissionStates());
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) states.put("steps", PermissionState.GRANTED);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) states.put("notifications", PermissionState.GRANTED);
+        return states;
+    }
 
     @PluginMethod
     public void start(PluginCall call) {
@@ -34,6 +51,7 @@ public class WorkoutPlugin extends Plugin {
         boolean gps = call.getBoolean("gps", false) && getPermissionState("location") == PermissionState.GRANTED;
         Intent intent = new Intent(ctx, WorkoutService.class)
             .putExtra("gps", gps)
+            .putExtra("steps", call.getBoolean("steps", false) && getPermissionState("steps") == PermissionState.GRANTED)
             .putExtra("title", call.getString("title", ""))
             .putExtra("autoStopMs", call.getInt("autoStopMs", 0).longValue());
         if (call.getBoolean("resetPoints", false)) WorkoutService.clearPoints();
@@ -99,16 +117,33 @@ public class WorkoutPlugin extends Plugin {
             o.put("acc", p[3]);
             out.put(o);
         }
+        JSArray steps = new JSArray();
+        for (long t : WorkoutService.stepsSince(call.getDouble("stepsSince", 0.0).longValue())) steps.put(t);
         JSObject result = new JSObject();
         result.put("points", out);
+        result.put("steps", steps);
         call.resolve(result);
     }
 
     @PluginMethod
     public void status(PluginCall call) {
         JSObject result = new JSObject();
+        Context ctx = getContext();
+        LocationManager lm = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
+        PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
         result.put("running", WorkoutService.isRunning());
+        result.put("gpsOn", lm.isProviderEnabled(LocationManager.GPS_PROVIDER));
+        result.put("batteryFree", pm.isIgnoringBatteryOptimizations(ctx.getPackageName()));
         call.resolve(result);
+    }
+
+    @PluginMethod
+    public void openSettings(PluginCall call) {
+        Intent intent = "gps".equals(call.getString("page"))
+            ? new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+            : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getContext().getPackageName(), null));
+        getActivity().startActivity(intent);
+        call.resolve();
     }
 
     @PluginMethod

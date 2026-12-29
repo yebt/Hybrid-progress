@@ -10,6 +10,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -24,13 +28,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Mantiene los avisos y el GPS funcionando con la pantalla apagada o la app en segundo plano. */
-public class WorkoutService extends Service implements LocationListener {
+public class WorkoutService extends Service implements LocationListener, SensorEventListener {
 
     private static final String CHANNEL = "workout";
     private static final int NOTIFICATION = 1;
     private static final long MAX_WAKE_MS = 6 * 60 * 60 * 1000L;
 
     private static final List<double[]> points = new ArrayList<>();
+    private static final List<Long> steps = new ArrayList<>();
     private static volatile WorkoutService instance;
     private static volatile List<Cue> cues = new ArrayList<>();
 
@@ -43,6 +48,9 @@ public class WorkoutService extends Service implements LocationListener {
     private String title = "";
     private long autoStopMs;
     private boolean tracking;
+    private boolean counting;
+    private float lastCount = -1;
+    private long lastCountAt;
 
     static boolean isRunning() {
         return instance != null;
@@ -64,6 +72,17 @@ public class WorkoutService extends Service implements LocationListener {
         synchronized (points) {
             points.clear();
         }
+        synchronized (steps) {
+            steps.clear();
+        }
+    }
+
+    static List<Long> stepsSince(long t) {
+        List<Long> out = new ArrayList<>();
+        synchronized (steps) {
+            for (long s : steps) if (s > t) out.add(s);
+        }
+        return out;
     }
 
     static List<double[]> pointsSince(double t) {
@@ -109,6 +128,7 @@ public class WorkoutService extends Service implements LocationListener {
         }
         wakeLock.acquire(MAX_WAKE_MS);
         track(gps);
+        count(intent.getBooleanExtra("steps", false));
         handler.post(this::reschedule);
         return START_NOT_STICKY;
     }
@@ -126,6 +146,49 @@ public class WorkoutService extends Service implements LocationListener {
         lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, this, thread.getLooper());
         tracking = true;
     }
+
+    private void count(boolean on) {
+        SensorManager sm = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        if (on == counting) return;
+        if (!on) {
+            sm.unregisterListener(this);
+            counting = false;
+            return;
+        }
+        // El detector avisa cada paso; el contador, más común, entrega acumulados.
+        Sensor sensor = sm.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR);
+        if (sensor == null) sensor = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+        if (sensor == null) return;
+        lastCount = -1;
+        counting = sm.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL, 0, handler);
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent e) {
+        long now = System.currentTimeMillis();
+        long age = (SystemClock.elapsedRealtimeNanos() - e.timestamp) / 1_000_000;
+        // Algunos fabricantes usan otro reloj en el evento; en ese caso vale la hora de llegada.
+        long at = age >= 0 && age < 60_000 ? now - age : now;
+        if (e.sensor.getType() == Sensor.TYPE_STEP_DETECTOR) {
+            addStep(at);
+            return;
+        }
+        int fresh = lastCount < 0 ? 0 : (int) (e.values[0] - lastCount);
+        for (int i = 1; i <= fresh; i++) addStep(lastCountAt + ((at - lastCountAt) * i) / fresh);
+        lastCount = e.values[0];
+        lastCountAt = at;
+    }
+
+    /** Siempre crecientes: la app pide solo los posteriores al último que ya tiene. */
+    private static void addStep(long at) {
+        synchronized (steps) {
+            long last = steps.isEmpty() ? 0 : steps.get(steps.size() - 1);
+            steps.add(Math.max(at, last + 1));
+        }
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {}
 
     private void reschedule() {
         handler.removeCallbacksAndMessages(cueToken);
@@ -190,6 +253,7 @@ public class WorkoutService extends Service implements LocationListener {
     public void onDestroy() {
         instance = null;
         track(false);
+        count(false);
         handler.removeCallbacksAndMessages(null);
         player.shutdown();
         thread.quitSafely();

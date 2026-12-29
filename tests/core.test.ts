@@ -3,6 +3,7 @@ import { buildCues } from '../src/core/cues'
 import { cleanTrack, decode, distanceBySegment, encode } from '../src/core/geo'
 import { advance, buildSegments, createTimer, currentSeg, finish, pause, resume, segElapsed, skip, toSession, totalSec } from '../src/core/intervals'
 import { DEFAULT_SETTINGS, runPlan } from '../src/core/plan'
+import { cadence, stepsBySegment, stride } from '../src/core/steps'
 import { advise, planSets } from '../src/core/strength'
 import { isNewer, nextVersion, versionCode } from '../src/core/version'
 import type { Exercise, Point } from '../src/core/types'
@@ -154,5 +155,23 @@ describe('versiones', () => {
     expect(isNewer('v0.1.9', '0.1.9')).toBe(false)
     expect(isNewer('v0.1.9', '0.1.10-dev.abc')).toBe(false)
     expect(versionCode('1.0.0')).toBeGreaterThan(versionCode('0.99.999'))
+  })
+})
+
+describe('pasos', () => {
+  test('se cuentan por tramo y no en pausa', () => {
+    const s = createTimer('a', plan, T)
+    pause(s, T + 60 * S)
+    resume(s, T + 90 * S)
+    advance(s, T + 180 * S)
+    const steps = Array.from({ length: 360 }, (_, i) => T + i * 500)
+    expect(stepsBySegment(steps, s.windows, T + 180 * S)).toEqual({ 0: 240, 1: 60 })
+    expect(toSession(s, [], steps).steps).toBe(300)
+  })
+  test('cadencia y zancada', () => {
+    expect(cadence(160, 60)).toBe(160)
+    expect(cadence(4, 3)).toBeNull()
+    expect(stride(150, 160)).toBe(0.94)
+    expect(stride(500, 30)).toBeNull()
   })
 })

@@ -103,6 +103,7 @@ export const ZONE2: IntervalPlan = {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  name: '',
   runWeek: 1,
   sound: true,
   voice: true,

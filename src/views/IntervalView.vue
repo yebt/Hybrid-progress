@@ -10,7 +10,7 @@ import { buildSegments, totalSec } from '../core/intervals'
 import { findPlan, LAST_WEEK, runGoal } from '../core/plan'
 import { useStore } from '../data/store'
 import { timer } from '../data/timer'
-import { isNative, Workout } from '../platform/workout'
+import { isNative, Workout, type Permission } from '../platform/workout'
 
 const id = String(useRoute().params.id)
 const router = useRouter()
@@ -24,18 +24,20 @@ const week = computed({ get: () => settings.value.runWeek, set: (v) => saveSetti
 
 const gpsChoice = ref<boolean>()
 const gps = computed({ get: () => gpsChoice.value ?? plan.value?.gps ?? false, set: (v) => { gpsChoice.value = v } })
-const denied = ref(false)
+const problem = ref<'' | 'denied' | 'off'>('')
 const starting = ref(false)
 
 async function start() {
   if (!plan.value || starting.value) return
   starting.value = true
   try {
-    if (gps.value) {
-      let { location } = await Workout.checkPermissions()
-      if (location !== 'granted') ({ location } = await Workout.requestPermissions())
-      if (location !== 'granted') { denied.value = true; gps.value = false; return }
-    }
+    let perms = await Workout.checkPermissions()
+    const wanted: Permission[] = gps.value ? ['location', 'steps', 'notifications'] : ['steps', 'notifications']
+    // Ubicación se pide siempre que haga falta; los demás, solo si nunca se han preguntado.
+    const ask = wanted.filter((p) => perms[p] !== 'granted' && (p === 'location' || perms[p] === 'prompt'))
+    if (ask.length) perms = await Workout.requestPermissions({ permissions: ask })
+    if (gps.value && perms.location !== 'granted') { problem.value = 'denied'; return }
+    if (gps.value && !(await Workout.status()).gpsOn) { problem.value = 'off'; return }
     await timer.begin({ ...plan.value, gps: gps.value }, isRun ? settings.value.runWeek : undefined)
     await router.replace('/entrenando')
   } finally {
@@ -70,10 +72,13 @@ async function start() {
 
       <section class="stack">
         <label class="row switch">
-          <input v-model="gps" type="checkbox" @change="denied = false" />
+          <input v-model="gps" type="checkbox" @change="problem = ''" />
           <span><strong>Medir distancia con GPS</strong><br /><span class="muted small">Para correr al aire libre. En cinta, bici o elíptica anotas la distancia al terminar.</span></span>
         </label>
-        <p v-if="denied" class="error" role="alert">No hay permiso de ubicación precisa. Actívalo en los ajustes {{ isNative ? 'de Android para esta app' : 'del navegador' }}, o empieza sin GPS y anota la distancia al final.</p>
+        <template v-if="problem">
+          <p class="error" role="alert">{{ problem === 'off' ? 'La ubicación del teléfono está apagada.' : 'Falta el permiso de ubicación precisa.' }} Actívala, o quita la marca de GPS y anota la distancia al final.</p>
+          <button v-if="isNative" class="btn outline" @click="Workout.openSettings({ page: problem === 'off' ? 'gps' : 'app' }); problem = ''">Abrir ajustes de {{ problem === 'off' ? 'ubicación' : 'la app' }}</button>
+        </template>
         <p v-if="!isNative" class="note small">En el navegador, los avisos y el GPS se detienen con la pantalla apagada. En la app de Android siguen funcionando.</p>
       </section>
 

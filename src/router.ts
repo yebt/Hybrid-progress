@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { readLocal } from './data/local'
 import HomeView from './views/HomeView.vue'
 
 export const router = createRouter({
@@ -14,6 +15,10 @@ export const router = createRouter({
     { path: '/sesion/:id', name: 'session', component: () => import('./views/SessionView.vue') },
     { path: '/progreso', name: 'progress', component: () => import('./views/ProgressView.vue'), meta: { tab: true } },
     { path: '/ajustes', name: 'settings', component: () => import('./views/SettingsView.vue'), meta: { tab: true } },
+    { path: '/inicio', name: 'setup', component: () => import('./views/SetupView.vue') },
     { path: '/:rest(.*)', redirect: '/' },
   ],
 })
+
+export const SETUP_DONE = 'hp.setup'
+router.beforeEach((to) => (to.name === 'setup' || readLocal(SETUP_DONE, false) ? true : { name: 'setup' }))

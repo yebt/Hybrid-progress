@@ -3,13 +3,14 @@ import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { Pause, Play, SkipForward, Square } from '@lucide/vue'
 import { computed, onBeforeUnmount } from 'vue'
 import LaneStrip from '../components/LaneStrip.vue'
-import { clock, distance, pace, PHASE } from '../core/format'
+import { clock, distance, num, pace, PHASE } from '../core/format'
+import { cadence, stride } from '../core/steps'
 import { currentSeg, segElapsed, segRemaining } from '../core/intervals'
 import { timer } from '../data/timer'
 import { isNative } from '../platform/workout'
 import { router } from '../router'
 
-const { state, now, points, distances } = timer
+const { state, now, points, distances, stepCounts } = timer
 
 const view = computed(() => {
   const s = state.value
@@ -29,6 +30,8 @@ const view = computed(() => {
     next: s.segments[i + 1],
     meters,
     pace: pace(meters, elapsed),
+    cadence: cadence(stepCounts.value[i] ?? 0, elapsed),
+    stride: stride(meters, stepCounts.value[i] ?? 0),
     total: Object.values(distances.value).reduce((a, b) => a + b, 0),
   }
 })
@@ -67,14 +70,16 @@ onBeforeUnmount(() => { if (isNative) void SystemBars.setStyle({ style: SystemBa
     </section>
 
     <section class="group">
-      <template v-if="state.plan.gps">
-        <dl class="metrics">
+      <dl v-if="state.plan.gps || view.cadence" class="metrics">
+        <template v-if="state.plan.gps">
           <div><dt>Este tramo</dt><dd>{{ distance(view.meters) }}</dd></div>
           <div><dt>Ritmo</dt><dd>{{ view.pace ?? '–' }}</dd></div>
           <div><dt>Total</dt><dd>{{ distance(view.total) }}</dd></div>
-        </dl>
-        <p class="gps" role="status">{{ gpsText }}</p>
-      </template>
+        </template>
+        <div v-if="view.cadence"><dt>Pasos/min</dt><dd>{{ view.cadence }}</dd></div>
+        <div v-if="view.stride"><dt>Zancada</dt><dd>{{ num(view.stride) }} m</dd></div>
+      </dl>
+      <p v-if="state.plan.gps" class="gps" role="status">{{ gpsText }}</p>
       <LaneStrip :segments="state.segments" :current="view.i" :progress="view.progress" on-color />
     </section>
 

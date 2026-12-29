@@ -2,14 +2,15 @@
 import { ref } from 'vue'
 import { TONES } from '../core/cues'
 import AccountForm from '../components/AccountForm.vue'
+import PermissionList from '../components/PermissionList.vue'
 import { applySettings } from '../core/cues'
 import { useStore } from '../data/store'
 import { timer } from '../data/timer'
 import { APP_VERSION, findUpdate, LATEST_APK } from '../data/updates'
 import { firebaseEnabled } from '../firebase-config'
-import { scheduleCues, Workout } from '../platform/workout'
+import { isNative, scheduleCues, Workout } from '../platform/workout'
 
-const { settings, saveSettings, sessions } = useStore()
+const { settings, saveSettings } = useStore()
 const { state, rest } = timer
 
 const TOGGLES = [
@@ -32,7 +33,7 @@ async function check() {
 void check()
 
 async function test() {
-  await Workout.start({ gps: false, title: 'Prueba de sonido', autoStopMs: 6000, resetPoints: false })
+  await Workout.start({ gps: false, steps: false, title: 'Prueba de sonido', autoStopMs: 6000, resetPoints: false })
   const at = Date.now() + 700
   await scheduleCues(applySettings([
     ...[0, 1, 2].map((i) => ({ at: at + i * 1000, tones: TONES.tick, text: String(3 - i) })),
@@ -47,8 +48,17 @@ async function test() {
 
     <section class="stack">
       <h2>Tus datos</h2>
+      <div class="field">
+        <label for="name">Nombre</label>
+        <input id="name" class="input" autocomplete="given-name" maxlength="40" :value="settings.name" @change="saveSettings({ name: ($event.target as HTMLInputElement).value.trim() })" />
+      </div>
       <AccountForm v-if="firebaseEnabled" />
-      <p v-else class="note">Tus {{ sessions.length }} entrenamientos están guardados solo en este teléfono. Si desinstalas la app, se pierden. Para tener copia en la nube falta conectar Firebase.</p>
+      <p v-else class="note">Tus entrenamientos están guardados solo en este teléfono. Si desinstalas la app, se pierden. Para tener copia en la nube falta conectar Firebase.</p>
+    </section>
+
+    <section v-if="isNative" class="stack">
+      <h2>Permisos</h2>
+      <PermissionList battery />
     </section>
 
     <section class="stack">

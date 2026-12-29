@@ -1,4 +1,5 @@
 import type { IntervalPlan, Point, Segment, Session, TimerState } from './types'
+import { stepsBySegment } from './steps'
 import { cleanTrack, distanceBySegment, routeBySegment } from './geo'
 
 export function buildSegments(plan: IntervalPlan): Segment[] {
@@ -89,16 +90,18 @@ export function finish(s: TimerState, now: number) {
   s.paused = false
 }
 
-export function toSession(s: TimerState, points: Point[]): Session {
+export function toSession(s: TimerState, points: Point[], steps: number[] = []): Session {
   const end = s.finishedAt ?? Date.now()
   const track = cleanTrack(points)
   const dist = distanceBySegment(track, s.windows, end)
+  const counted = stepsBySegment(steps, s.windows, end)
   const routes = routeBySegment(track, s.windows, end)
   const reached = currentSeg(s)
   const segments = s.segments.slice(0, reached + 1).map((seg, i) => {
     const actual = Math.round(segElapsed(s, i, end) / 1000)
-    return { ...seg, actual, distance: Math.round(dist[i] ?? 0), done: actual >= seg.sec, ...(routes[i] ? { route: routes[i] } : {}) }
+    return { ...seg, actual, distance: Math.round(dist[i] ?? 0), done: actual >= seg.sec, ...(counted[i] ? { steps: counted[i] } : {}), ...(routes[i] ? { route: routes[i] } : {}) }
   })
+  const totalSteps = Object.values(counted).reduce((a, b) => a + b, 0)
   const distance = Math.round(Object.values(dist).reduce((a, b) => a + b, 0))
   return {
     id: s.id, kind: 'intervals', planId: s.plan.id, name: s.plan.name,
@@ -106,6 +109,7 @@ export function toSession(s: TimerState, points: Point[]): Session {
     activeSec: segments.reduce((n, x) => n + x.actual, 0),
     segments,
     ...(distance > 0 ? { distance, distanceSource: 'gps' as const } : {}),
+    ...(totalSteps ? { steps: totalSteps } : {}),
     ...(s.week ? { week: s.week } : {}),
   }
 }

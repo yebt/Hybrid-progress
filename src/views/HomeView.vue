@@ -24,7 +24,7 @@ const segments = computed(() => (plan.value ? buildSegments(plan.value) : []))
   <main class="page tabbed">
     <section class="group">
       <header class="stack head">
-        <p class="muted date">{{ dateLong(Date.now()) }}</p>
+        <p class="muted date">{{ settings.name ? `Hola, ${settings.name}. Hoy es ` : '' }}{{ dateLong(Date.now()) }}</p>
         <h1>{{ today.name }}</h1>
         <p>{{ today.id === 'run' ? `Semana ${settings.runWeek} de 8` : today.focus }}</p>
       </header>

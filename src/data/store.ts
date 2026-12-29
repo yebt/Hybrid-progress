@@ -82,7 +82,8 @@ function createStore() {
         ...own.sessions.map((s): [DocumentReference, object] => [doc(colRef('sessions'), s.id), s]),
         ...own.checkins.map((c): [DocumentReference, object] => [doc(colRef('checkins'), c.id), c]),
       ]
-      if (hasSettings && !(await getDoc(settingsRef())).exists()) writes.push([settingsRef(), own.settings])
+      // En la nube manda lo que ya existe; lo local solo completa lo que falte.
+      if (hasSettings) writes.push([settingsRef(), { ...own.settings, ...(await getDoc(settingsRef())).data() }])
       for (let i = 0; i < writes.length; i += 400) {
         const batch = writeBatch(db!)
         for (const [ref, data] of writes.slice(i, i + 400)) batch.set(ref, data)

@@ -6,6 +6,7 @@ import LineChart from '../components/LineChart.vue'
 import Stepper from '../components/Stepper.vue'
 import { clock, dateDay, distance, num, weekStart } from '../core/format'
 import { WEEK } from '../core/plan'
+import { cadence, stride } from '../core/steps'
 import { topKg } from '../core/strength'
 import { useStore } from '../data/store'
 
@@ -23,6 +24,14 @@ const jogMin = computed(() => runs.value.map((s) => ({
   t: s.startedAt, v: Math.round(s.segments!.filter((x) => x.kind === 'easy' || x.kind === 'fast').reduce((n, x) => n + x.actual, 0) / 6) / 10,
 })))
 const kms = computed(() => runs.value.filter((s) => s.distance).map((s) => ({ t: s.startedAt, v: Math.round(s.distance! / 10) / 100 })))
+/** Cadencia y zancada solo de lo trotado: caminar las bajaría sin decir nada del progreso. */
+const jogging = computed(() => runs.value.map((s) => {
+  const jog = s.segments!.filter((x) => (x.kind === 'easy' || x.kind === 'fast') && x.steps)
+  const sum = (f: (x: (typeof jog)[number]) => number) => jog.reduce((n, x) => n + f(x), 0)
+  const steps = sum((x) => x.steps!)
+  return { t: s.startedAt, cadence: cadence(steps, sum((x) => x.actual)), stride: stride(sum((x) => x.distance), steps) }
+}))
+const series = (k: 'cadence' | 'stride') => jogging.value.flatMap((x) => (x[k] ? [{ t: x.t, v: x[k] }] : []))
 const weekSum = computed(() => {
   const list = sessions.value.filter((s) => s.startedAt >= weekStart(Date.now()))
   return { n: list.length, m: list.reduce((n, s) => n + (s.distance ?? 0), 0), sec: list.reduce((n, s) => n + s.activeSec, 0) }
@@ -80,6 +89,8 @@ const summary = (c: (typeof checkins.value)[number]) => [
       </dl>
       <LineChart v-if="jogMin.length" title="Minutos trotando por sesión" :points="jogMin" unit="min" zero />
       <LineChart v-if="kms.length" title="Distancia por sesión" :points="kms" unit="km" zero />
+      <LineChart v-if="series('cadence').length" title="Cadencia al trotar" :points="series('cadence')" unit="pasos/min" />
+      <LineChart v-if="series('stride').length" title="Zancada al trotar" :points="series('stride')" unit="m" />
       <div v-if="!jogMin.length" class="stack">
         <h2>Aquí verás crecer tus carreras</h2>
         <p class="muted">Con cada sesión de intervalos se suman los minutos trotados y la distancia.</p>

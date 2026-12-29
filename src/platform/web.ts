@@ -1,7 +1,7 @@
 import { WebPlugin, type PermissionState } from '@capacitor/core'
 import type { Tones } from '../core/cues'
 import type { Point } from '../core/types'
-import type { NativeCue, WorkoutPlugin } from './workout'
+import type { NativeCue, Permissions, WorkoutPlugin } from './workout'
 
 export class WorkoutWeb extends WebPlugin implements WorkoutPlugin {
   private audio?: AudioContext
@@ -45,12 +45,14 @@ export class WorkoutWeb extends WebPlugin implements WorkoutPlugin {
   }
 
   async points({ since }: { since: number }) {
-    return { points: this.track.filter((p) => p.t > since) }
+    return { points: this.track.filter((p) => p.t > since), steps: [] }
   }
 
   async status() {
-    return { running: false }
+    return { running: false, gpsOn: true, batteryFree: true }
   }
+
+  async openSettings() {}
 
   async keepAwake({ on }: { on: boolean }) {
     this.awake = on
@@ -60,18 +62,23 @@ export class WorkoutWeb extends WebPlugin implements WorkoutPlugin {
 
   async checkPermissions() {
     const p = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null)
-    return { location: (p?.state ?? 'prompt') as PermissionState }
+    return this.permissions((p?.state ?? 'prompt') as PermissionState)
   }
 
   requestPermissions() {
-    return new Promise<{ location: PermissionState }>((resolve) => {
-      if (!('geolocation' in navigator)) return resolve({ location: 'denied' })
+    return new Promise<Permissions>((resolve) => {
+      if (!('geolocation' in navigator)) return resolve(this.permissions('denied'))
       navigator.geolocation.getCurrentPosition(
-        () => resolve({ location: 'granted' }),
-        (e) => resolve({ location: e.code === e.PERMISSION_DENIED ? 'denied' : 'granted' }),
+        () => resolve(this.permissions('granted')),
+        (e) => resolve(this.permissions(e.code === e.PERMISSION_DENIED ? 'denied' : 'granted')),
         { timeout: 8000 },
       )
     })
+  }
+
+  /** El navegador no da acceso al contador de pasos. */
+  private permissions(location: PermissionState): Permissions {
+    return { location, steps: 'denied', notifications: 'granted' }
   }
 
   private async acquire() {

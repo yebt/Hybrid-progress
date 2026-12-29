@@ -6,7 +6,8 @@ import { auth } from '../data/firebase'
 import { useStore } from '../data/store'
 
 const { user, authReady, sessions } = useStore()
-const creating = ref(false)
+const props = defineProps<{ create?: boolean; bare?: boolean }>()
+const creating = ref(props.create)
 const email = ref('')
 const password = ref('')
 const show = ref(false)
@@ -64,7 +65,7 @@ const reset = () => {
     <button class="btn outline" :aria-busy="busy" @click="attempt(() => signOut(auth()))">Cerrar sesión</button>
   </div>
   <form v-else class="group" novalidate @submit.prevent="submit">
-    <p>{{ creating ? 'Crea una cuenta' : 'Entra' }} para guardar tu progreso en la nube.<template v-if="sessions.length"> Los {{ sessions.length }} entrenamientos de este teléfono se suben al entrar.</template></p>
+    <p v-if="!bare || sessions.length"><template v-if="!bare">{{ creating ? 'Crea una cuenta' : 'Entra' }} para guardar tu progreso en la nube. </template><template v-if="sessions.length">{{ sessions.length === 1 ? 'El entrenamiento guardado en este teléfono se sube' : `Los ${sessions.length} entrenamientos de este teléfono se suben` }} al entrar.</template></p>
     <div class="field"><label for="email">Correo</label><input id="email" v-model="email" class="input" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" /></div>
     <div class="field">
       <label for="password">Contraseña{{ creating ? ' (mínimo 8 caracteres)' : '' }}</label>

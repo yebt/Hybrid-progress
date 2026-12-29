@@ -48,6 +48,7 @@ export interface Point {
 export interface SegmentResult extends Segment {
   actual: number
   distance: number
+  steps?: number
   done: boolean
   route?: string
 }
@@ -92,6 +93,7 @@ export interface Session {
   activeSec: number
   distance?: number
   distanceSource?: 'gps' | 'manual'
+  steps?: number
   week?: number
   segments?: SegmentResult[]
   exercises?: ExerciseLog[]
@@ -111,6 +113,7 @@ export interface Checkin {
 }
 
 export interface Settings {
+  name: string
   runWeek: number
   sound: boolean
   voice: boolean

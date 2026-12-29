@@ -24,7 +24,7 @@ void router.isReady().then(() => timer.restore())
 if (isNative) {
   void Native.addListener('backButton', ({ canGoBack }) => {
     // Durante un entrenamiento, Atrás solo minimiza: el servicio sigue corriendo.
-    if (route.name === 'timer' || route.name === 'home' || !canGoBack) void Native.minimizeApp()
+    if (route.name === 'timer' || route.name === 'home' || route.name === 'setup' || !canGoBack) void Native.minimizeApp()
     else router.back()
   })
 }

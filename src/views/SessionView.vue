@@ -7,8 +7,9 @@ import PageHead from '../components/PageHead.vue'
 import RouteMap from '../components/RouteMap.vue'
 import { clock, dateLong, distance, num, pace, parseNum, PHASE, UNIT } from '../core/format'
 import { LAST_WEEK } from '../core/plan'
+import { cadence, stride } from '../core/steps'
 import { volume } from '../core/strength'
-import type { Session } from '../core/types'
+import type { SegmentResult, Session } from '../core/types'
 import { useStore } from '../data/store'
 
 const route = useRoute()
@@ -22,6 +23,12 @@ const patch = (p: Partial<Session>) => saveSession({ ...session.value!, ...p })
 const allDone = computed(() => session.value?.segments?.every((s) => s.done))
 const phaseSec = (kinds: string[]) => session.value?.segments?.filter((s) => kinds.includes(s.kind)).reduce((n, s) => n + s.actual, 0) ?? 0
 const showDistances = computed(() => session.value?.distanceSource === 'gps')
+
+const stepInfo = (s: SegmentResult) => {
+  const c = cadence(s.steps ?? 0, s.actual)
+  const z = stride(s.distance, s.steps ?? 0)
+  return [c && `${c} pasos/min`, z && `${num(z)} m`].filter(Boolean).join(', ')
+}
 
 const askWeek = computed(() => isNew && session.value?.planId === 'run' && session.value.week === settings.value.runWeek && session.value.week < LAST_WEEK)
 const weekAnswer = ref('')
@@ -61,6 +68,8 @@ function remove() {
           <div v-if="session.distance"><dt>Distancia</dt><dd>{{ distance(session.distance) }}</dd></div>
           <div><dt>Tiempo activo</dt><dd>{{ clock(session.activeSec) }}</dd></div>
           <div v-if="session.distance && pace(session.distance, session.activeSec)"><dt>Ritmo medio</dt><dd>{{ pace(session.distance, session.activeSec) }}</dd></div>
+          <div v-if="session.steps"><dt>Pasos</dt><dd>{{ num(session.steps) }}</dd></div>
+          <div v-if="session.steps && session.distance && stride(session.distance, session.steps)"><dt>Zancada media</dt><dd>{{ num(stride(session.distance, session.steps)!) }} m</dd></div>
           <div><dt>Trotando</dt><dd>{{ clock(phaseSec(['easy', 'fast'])) }}</dd></div>
           <div><dt>Caminando</dt><dd>{{ clock(phaseSec(['walk', 'warm', 'cool'])) }}</dd></div>
         </dl>
@@ -85,13 +94,13 @@ function remove() {
           <thead><tr><th>Tramo</th><th>Tiempo</th><template v-if="showDistances"><th>Distancia</th><th>Ritmo</th></template></tr></thead>
           <tbody>
             <tr v-for="(s, i) in session.segments" :key="i" :data-phase="s.kind">
-              <td><i class="swatch" />{{ PHASE[s.kind] }}{{ s.rep ? ` ${s.rep}` : '' }}<span v-if="!s.done" class="muted small part">Incompleto, de {{ clock(s.sec) }}</span></td>
+              <td><i class="swatch" />{{ PHASE[s.kind] }}{{ s.rep ? ` ${s.rep}` : '' }}<span v-if="!s.done" class="muted small part">Incompleto, de {{ clock(s.sec) }}</span><span v-if="stepInfo(s)" class="muted small part">{{ stepInfo(s) }}</span></td>
               <td>{{ clock(s.actual) }}</td>
               <template v-if="showDistances"><td>{{ distance(s.distance) }}</td><td>{{ pace(s.distance, s.actual)?.replace(' /km', '') ?? '–' }}</td></template>
             </tr>
           </tbody>
         </table>
-        <p v-if="showDistances" class="muted small">Ritmo en minutos por kilómetro.</p>
+        <p v-if="showDistances" class="muted small">Ritmo en minutos por kilómetro.<template v-if="session.steps"> La zancada es el largo medio de cada paso.</template></p>
       </section>
 
       <div v-if="!showDistances" class="field">
