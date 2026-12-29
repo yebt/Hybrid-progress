@@ -24,6 +24,10 @@ En el navegador los mismos avisos usan temporizadores de la página, así que se
 
 `cleanTrack()` descarta lecturas con más de 30 m de error, saltos de más de 12 m/s y movimientos menores a 4 m. `distanceBySegment()` reparte cada trozo según el tiempo que cae en cada tramo e ignora los que cruzan una pausa.
 
+## Pasos
+
+El servicio guarda el instante de cada paso con el detector del teléfono o, si no existe, con el contador acumulado. `stepsBySegment()` los reparte por tramo. El navegador no da acceso a este sensor.
+
 ## Datos
 
 `useStore()` ofrece la misma interfaz con y sin cuenta. Con cuenta usa Firestore con caché persistente: lo escrito sin conexión queda en cola. Al entrar, lo local se sube y solo se borra del teléfono cuando el servidor confirma.

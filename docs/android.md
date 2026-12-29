@@ -30,7 +30,14 @@ bun run dev
 
 ## Permisos
 
-- **Ubicación precisa**: distancia por tramo. Se pide al empezar con GPS.
-- **Notificaciones**: muestra el tramo actual y su cuenta regresiva.
+| Permiso | Para qué | Sin él |
+|---|---|---|
+| Ubicación precisa | Distancia y ritmo por tramo | Anotas la distancia a mano |
+| Actividad física | Sensor de pasos: cadencia y zancada | No se muestran esos datos |
+| Notificaciones | Tramo actual y cuenta con la pantalla bloqueada | Los avisos suenan igual |
+
+Basta con ubicación **Mientras se usa la app**: el servicio arranca con la app abierta y sigue con la pantalla apagada, así que no hace falta *Permitir todo el tiempo*. Los pasos vienen del sensor del teléfono, sin Google Fit ni Health Connect.
+
+Si rechazas un permiso dos veces, Android deja de preguntar y hay que activarlo en los ajustes de la app; *Ajustes → Permisos* lleva directo.
 
 Algunos fabricantes (Xiaomi, Huawei, Samsung) cierran apps en segundo plano. Si los avisos se cortan con la pantalla apagada, pon la batería de la app en *Sin restricciones*.

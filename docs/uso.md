@@ -1,5 +1,9 @@
 # Uso
 
+## Primer inicio
+
+La app pide tu nombre, te ofrece crear una cuenta (o entrar si ya tienes) y explica los permisos antes de que Android los pregunte. Todo se puede omitir y cambiar después en **Ajustes**.
+
 ## Intervalos
 
 1. En **Intervalos** elige una rutina, el plan de carrera de 8 semanas o el cardio zona 2.
@@ -8,6 +12,8 @@
 4. Para terminar antes de tiempo, pausa primero. El tramo cortado se guarda como incompleto.
 
 El resumen muestra tiempo, distancia y ritmo de cada tramo. Lo recorrido en pausa no cuenta.
+
+Con el sensor de pasos también verás la cadencia (pasos por minuto) y la zancada, que es el largo medio de cada paso: distancia dividida entre pasos. En bici o elíptica pueden no aparecer.
 
 Después de la carrera del sábado, la app pregunta si pasas de semana o la repites.
 
@@ -19,4 +25,4 @@ El peso sugerido sube solo si la última vez completaste todas las series al má
 
 ## Progreso
 
-Gráficas de minutos trotados, distancia, peso máximo por ejercicio y peso corporal, más el historial completo.
+Gráficas de minutos trotados, distancia, cadencia, zancada, peso máximo por ejercicio y peso corporal, más el historial completo.
