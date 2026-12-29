@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { TONES } from '../core/cues'
 import AccountForm from '../components/AccountForm.vue'
 import { applySettings } from '../core/cues'
 import { useStore } from '../data/store'
 import { timer } from '../data/timer'
+import { APP_VERSION, findUpdate, LATEST_APK } from '../data/updates'
 import { firebaseEnabled } from '../firebase-config'
 import { scheduleCues, Workout } from '../platform/workout'
 
@@ -15,6 +17,19 @@ const TOGGLES = [
   ['voice', 'Voz', 'Dice qué tramo empieza, cuánto dura y en qué vuelta vas.'],
   ['vibrate', 'Vibración', 'Útil con el teléfono en el brazo o el bolsillo.'],
 ] as const
+
+const update = ref<string | null>(null)
+const updateStatus = ref('')
+async function check() {
+  updateStatus.value = 'Buscando versiones nuevas…'
+  try {
+    update.value = await findUpdate()
+    updateStatus.value = update.value ? `Hay una versión nueva: ${update.value}.` : 'Tienes la última versión.'
+  } catch {
+    updateStatus.value = 'No se pudo comprobar si hay una versión nueva. Revisa tu conexión.'
+  }
+}
+void check()
 
 async function test() {
   await Workout.start({ gps: false, title: 'Prueba de sonido', autoStopMs: 6000, resetPoints: false })
@@ -44,6 +59,17 @@ async function test() {
       </label>
       <button v-if="!state && !rest" class="btn outline" @click="test">Probar avisos</button>
       <p class="muted small">Suenan con el volumen multimedia y bajan tu música mientras hablan.</p>
+    </section>
+
+    <section class="stack">
+      <h2>Versión</h2>
+      <p>Hybrid Progress <strong class="num">{{ APP_VERSION }}</strong></p>
+      <p class="muted" role="status">{{ updateStatus }}</p>
+      <template v-if="update">
+        <a class="btn primary" :href="LATEST_APK" target="_blank" rel="noopener">Descargar {{ update }}</a>
+        <p class="muted small">Ábrela al terminar la descarga: se instala encima y conserva tus datos.</p>
+      </template>
+      <button v-else class="btn outline" @click="check">Buscar actualización</button>
     </section>
   </main>
 </template>

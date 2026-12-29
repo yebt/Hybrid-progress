@@ -4,6 +4,7 @@ import { cleanTrack, decode, distanceBySegment, encode } from '../src/core/geo'
 import { advance, buildSegments, createTimer, currentSeg, finish, pause, resume, segElapsed, skip, toSession, totalSec } from '../src/core/intervals'
 import { DEFAULT_SETTINGS, runPlan } from '../src/core/plan'
 import { advise, planSets } from '../src/core/strength'
+import { isNewer, nextVersion, versionCode } from '../src/core/version'
 import type { Exercise, Point } from '../src/core/types'
 
 const plan = DEFAULT_SETTINGS.plans[0]!
@@ -139,5 +140,19 @@ describe('progresión de fuerza', () => {
   })
   test('no sugiere subir por debajo del mínimo', () => {
     expect(advise(ex, log([10, 10, 7])).text).toContain('Mantén o baja')
+  })
+})
+
+describe('versiones', () => {
+  test('el parche sigue al último tag del mismo mayor.menor', () => {
+    expect(nextVersion('0.1.0', [''])).toBe('0.1.0')
+    expect(nextVersion('0.1.0', ['v0.1.0', 'v0.1.9', 'v0.1.10', 'v0.2.4', 'otro'])).toBe('0.1.11')
+    expect(nextVersion('0.2.0', ['v0.1.10'])).toBe('0.2.0')
+  })
+  test('compara por número y no por texto', () => {
+    expect(isNewer('v0.1.10', '0.1.9')).toBe(true)
+    expect(isNewer('v0.1.9', '0.1.9')).toBe(false)
+    expect(isNewer('v0.1.9', '0.1.10-dev.abc')).toBe(false)
+    expect(versionCode('1.0.0')).toBeGreaterThan(versionCode('0.99.999'))
   })
 })
