@@ -26,3 +26,5 @@ El peso sugerido sube solo si la última vez completaste todas las series al má
 ## Progreso
 
 Gráficas de minutos trotados, distancia, cadencia, zancada, peso máximo por ejercicio y peso corporal, más el historial completo.
+
+Para borrar pruebas, abre **Historial → Seleccionar para eliminar**, marca los entrenamientos y confirma. También puedes borrar uno desde su resumen, y los registros semanales desde **Cuerpo**. No se pueden recuperar.
