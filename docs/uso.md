@@ -17,6 +17,8 @@ Con el sensor de pasos también verás la cadencia (pasos por minuto) y la zanca
 
 Después de la carrera del sábado, la app pregunta si pasas de semana o la repites.
 
+Si la voz se oye más baja que los tonos, o al revés, ajusta **Ajustes → Avisos → Volumen de los tonos frente a la voz** y compara con *Probar avisos*.
+
 ## Fuerza
 
 Marca cada serie al terminarla: arranca el descanso (2:30 en ejercicios principales, 1:15 en accesorios) y suena al acabar. La sesión a medias se conserva si cierras la app.

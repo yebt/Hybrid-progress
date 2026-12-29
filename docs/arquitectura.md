@@ -20,6 +20,8 @@ No cuenta segundos: guarda ventanas de tiempo `{tramo, desde, hasta}` y calcula 
 
 En el navegador los mismos avisos usan temporizadores de la página, así que se detienen con la pantalla apagada.
 
+La voz se refuerza 8 dB con `LoudnessEnhancer` y los tonos salen a un 35 % de amplitud, con los agudos atenuados, para que ambos se perciban parejos. `Settings.toneLevel` cambia solo la parte de los tonos.
+
 ## Distancia
 
 `cleanTrack()` descarta lecturas con más de 30 m de error, saltos de más de 12 m/s y movimientos menores a 4 m. `distanceBySegment()` reparte cada trozo según el tiempo que cae en cada tramo e ignora los que cruzan una pausa.
